@@ -2,7 +2,7 @@
 
 // imports
 using namespace std;
-#include "headers\branchBound.hpp"
+#include "headers/branchBound.hpp"
 
 #define DEBBUG 0
 
@@ -50,33 +50,37 @@ bool generates_initial_solution(const Problem &p, Solution &s_best, vector<Densi
     return true;
 }
 
-// verifica se a solução parcial é promissora
-bool is_promising(const Problem &p, int level, double cur_w, double cur_v, double cur_val, double best_val, const vector<Density_Itens>& d){
+// verifica se a solução parcial é promissora (Upper Bound com Relaxação Surrogate)
+bool is_promising(const Problem &p, int next_level, double cur_w, double cur_v, double cur_val, double best_val, const vector<Density_Itens>& d){
+    // Se não há mais itens, a promessa é apenas o valor atual acumulado
+    if (next_level >= p.qntd_itens) return cur_val > best_val;
+
     double bound = cur_val;
     double rw = p.backpack_w - cur_w;
     double rv = p.backpack_v - cur_v;
+    
+    // Fundimos as restrições de peso e volume em uma única capacidade abstrata
+    double surrogate_capacity = rw + rv;
 
-    // Percorre os possíveis itens restantes seguindo a ordem de densidade (vetor d)
-    for (int i = level; i < p.qntd_itens; i++) {        
-        // Pega o ID original através do vetor de densidade ordenado
+    for (int i = next_level; i < p.qntd_itens; i++) {        
         int idx = d[i].id; 
         const Item &item = p.vector_itens[idx];
+        
+        // O "custo" do item passa a ser a soma dos seus pesos nas duas restrições
+        double surrogate_weight = item.weight + item.volume;
 
-        // se couber um item inteiro, coloque na mochila
-        if (item.weight <= rw && item.volume <= rv) {
-            rw -= item.weight;
-            rv -= item.volume;
+        if (surrogate_weight <= surrogate_capacity) {
+            surrogate_capacity -= surrogate_weight;
             bound += item.value;
         } else {
-            // de contrario trate como fracionario, preencha o espaço (se possível) e encerra
-            double frac_w = (item.weight > 0) ? rw / item.weight : 0;
-            double frac_v = (item.volume > 0) ? rv / item.volume : 0;
-            double fraction = min((double)1.0, min(frac_w, frac_v));
-            
-            if (fraction > 0) bound += item.value * fraction;
+            // Fraciona o item baseado na capacidade combinada restante
+            if (surrogate_weight > 0) {
+                bound += item.value * (surrogate_capacity / surrogate_weight);
+            }
             break; 
         }
     }
+    
     return bound > best_val;
 }
 
@@ -91,7 +95,8 @@ bool is_consistent(const Problem &p, double cur_w, double cur_v){
 }
 
 
-void solve(int level, const Problem &p, double cur_w, double cur_v, double cur_val, Solution &s_curr, Solution &s_best, const vector<Density_Itens>& d) {
+void solve(int level, const Problem &p, double cur_w, double cur_v, double cur_val, Solution &s_curr, Solution &s_best, const vector<Density_Itens>& d, long long &nodes_visited) {
+    nodes_visited++;
 
     // Poda por Inconsistência: Se ultrapassou peso ou volume
     if (!is_consistent(p, cur_w, cur_v)) return;
@@ -114,23 +119,28 @@ void solve(int level, const Problem &p, double cur_w, double cur_v, double cur_v
     int real_idx = d[level].id; 
     const Item &it = p.vector_itens[real_idx];
 
-    // Inclui o item na mochila
-    s_curr.vetor[real_idx] = true;
-    solve(level + 1, p, cur_w + it.weight, cur_v + it.volume, cur_val + it.value, s_curr, s_best, d);
+    // RAMO 1: Incluir o item (Somente se for viável e promissor)
+    bool can_include = (cur_w + it.weight <= p.backpack_w) && (cur_v + it.volume <= p.backpack_v);
+    if (can_include) {
+        if (is_promising(p, level + 1, cur_w + it.weight, cur_v + it.volume, cur_val + it.value, s_best.value, d)) {
+            s_curr.vetor[real_idx] = true;
+            solve(level + 1, p, cur_w + it.weight, cur_v + it.volume, cur_val + it.value, s_curr, s_best, d, nodes_visited);
+            s_curr.vetor[real_idx] = false; // Desfazer escolha
+        }
+    }
 
-    // Desmarca o item para explorar a próxima opção sem interferência
-    s_curr.vetor[real_idx] = false;
-
-    // Não inclui o item na mochila
-    solve(level + 1, p, cur_w, cur_v, cur_val, s_curr, s_best, d);
+    // RAMO 2: Não incluir o item (Somente se o ramo contornando este item ainda for promissor)
+    if (is_promising(p, level + 1, cur_w, cur_v, cur_val, s_best.value, d)) {
+        solve(level + 1, p, cur_w, cur_v, cur_val, s_curr, s_best, d, nodes_visited);
+    }
 }
 
 // executa todo o processo de otimização (podas)
-void BBOtimizacao(const Problem &p, Solution &s_initial, Solution &s_best, const vector<Density_Itens>& d) {
+void BBOtimizacao(const Problem &p, Solution &s_initial, Solution &s_best, const vector<Density_Itens>& d, long long &nodes_visited) {
     fill(s_initial.vetor.begin(), s_initial.vetor.end(), false);
     s_initial.value = 0;
 
-    solve(0, p, 0, 0, 0, s_initial, s_best, d);
+    solve(0, p, 0, 0, 0, s_initial, s_best, d, nodes_visited);
 
     s_initial = s_best;
 }
@@ -141,6 +151,7 @@ void method_branchBound(FILE* file){
     Solution s_best;
     Solution s_initial;
     vector<Density_Itens> d;
+    long long nodes_visited = 0;
 
     // leitura problema
     if(!read_problem(file, p)) {
@@ -175,7 +186,7 @@ void method_branchBound(FILE* file){
     // tempo de execução
     auto start = chrono::high_resolution_clock::now();
 
-    BBOtimizacao(p, s_initial, s_best, d);
+    BBOtimizacao(p, s_initial, s_best, d, nodes_visited);
 
     auto end = chrono::high_resolution_clock::now();
     chrono::duration<double> duration = end - start;
@@ -208,6 +219,7 @@ void method_branchBound(FILE* file){
         printf("\n");
     }
 
+    printf("Nodes visited: %lld\n", nodes_visited);
     printf("Execution time: %.6f seconds\n\n", duration.count());
 }
 

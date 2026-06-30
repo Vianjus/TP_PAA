@@ -1,26 +1,82 @@
+import os
 import random
 
-W = 2500
-V = 1900
-N = 40
-NUM_INSTANCIAS = 10
+# -----------------------------
+# Configurações
+# -----------------------------
 
-# Intervalos dos valores (você pode ajustar se quiser)
-PESO_MIN, PESO_MAX = 1, 350
-VOLUME_MIN, VOLUME_MAX = 1, 350
-VALOR_MIN, VALOR_MAX = 1, 1000
+# Quantidade de itens
+NUM_ITEMS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
 
-for k in range(1, NUM_INSTANCIAS + 1):
-    nome_arquivo = f"data/instancia{k}.txt"
-    with open(nome_arquivo, "w") as f:
-        # primeira linha
-        f.write(f"{W} {V}\n")
-        
-        # itens
-        for i in range(N):
-            peso = random.randint(PESO_MIN, PESO_MAX)
-            volume = random.randint(VOLUME_MIN, VOLUME_MAX)
-            valor = random.randint(VALOR_MIN, VALOR_MAX)
-            f.write(f"{peso}\t{volume}\t{valor}\n")
-    
-    print(f"{nome_arquivo} gerado com sucesso!")
+# Capacidades da mochila
+CAPACITIES = [50, 100, 150, 200]
+
+# Número de instâncias por combinação
+INSTANCES_PER_CASE = 10
+
+# Intervalos dos atributos dos itens
+MIN_WEIGHT = 1
+MAX_WEIGHT = 30
+
+MIN_VOLUME = 1
+MAX_VOLUME = 30
+
+MIN_VALUE = 10
+MAX_VALUE = 100
+
+# Pasta onde os arquivos serão salvos
+OUTPUT_FOLDER = "data"
+
+# Seed para reproduzir os testes
+random.seed(42)
+
+# -----------------------------
+# Criação da pasta
+# -----------------------------
+
+os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+
+# -----------------------------
+# Geração das instâncias
+# -----------------------------
+
+total = 0
+
+for n_items in NUM_ITEMS:
+
+    for capacity in CAPACITIES:
+
+        W = capacity
+        V = capacity
+
+        for instance in range(1, INSTANCES_PER_CASE + 1):
+
+            filename = (
+                f"knapsack_n{n_items}"
+                f"_w{W}"
+                f"_v{V}"
+                f"_i{instance}.txt"
+            )
+
+            path = os.path.join(OUTPUT_FOLDER, filename)
+
+            with open(path, "w") as f:
+
+                # primeira linha
+                f.write(f"{W}\t{V}\n")
+
+                # itens
+                for _ in range(n_items):
+
+                    weight = random.randint(MIN_WEIGHT, MAX_WEIGHT)
+                    volume = random.randint(MIN_VOLUME, MAX_VOLUME)
+                    value = random.randint(MIN_VALUE, MAX_VALUE)
+
+                    f.write(
+                        f"{weight}\t{volume}\t{value}\n"
+                    )
+
+            total += 1
+
+print(f"{total} instâncias geradas com sucesso!")
+print(f"Arquivos salvos em: {OUTPUT_FOLDER}")
