@@ -128,6 +128,22 @@ def main():
 
             for method in METHODS:
 
+                # Pula a execução do backtracking se n > 40
+                if method == "backtracking" and n > 40:
+                    print(f"Pulando {method} (n = {n} > 40)...")
+                    writer.writerow({
+                        "arquivo": arquivo,
+                        "instancia": instancia,
+                        "n": n,
+                        "W": w,
+                        "V": v,
+                        "method": method,
+                        "profit": None,
+                        "time": None,
+                        "nodes": None
+                    })
+                    continue
+
                 print(f"Executando {method}...")
 
                 res = run_method(method, arquivo)

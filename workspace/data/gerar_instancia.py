@@ -6,23 +6,23 @@ import random
 # -----------------------------
 
 # Quantidade de itens
-NUM_ITEMS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
+NUM_ITEMS = [10, 15, 20, 25, 30, 35, 40, 50, 80, 100, 120, 150, 200, 230]
 
 # Capacidades da mochila
-CAPACITIES = [50, 100, 150, 200]
+CAPACITIES = [100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
 
 # Número de instâncias por combinação
 INSTANCES_PER_CASE = 10
 
 # Intervalos dos atributos dos itens
 MIN_WEIGHT = 1
-MAX_WEIGHT = 30
+MAX_WEIGHT = 100
 
 MIN_VOLUME = 1
-MAX_VOLUME = 30
+MAX_VOLUME = 100
 
 MIN_VALUE = 10
-MAX_VALUE = 100
+MAX_VALUE = 175
 
 # Pasta onde os arquivos serão salvos
 OUTPUT_FOLDER = "data"
