@@ -67,8 +67,46 @@ Exemplo:
 
 ```bash
 
-make run branchBound example01.txt
-make run dynamicProg example01.txt
-make run backtracking example01.txt
+make run branchBound knapsack_n230_w200_v500_i1.txt
+make run dynamicProg napsack_n30_w1000_v100_i1.txt
+make run backtracking napsack_n20_w800_v1000_i1.txt
 
 ```
+
+## Benchmark
+
+### Gerar Instancias
+
+```bash
+
+cd workspacer
+python3 data/gerar_instancias.py
+
+```
+
+### Fazer o Benchmark
+
+```bash
+
+cd workspace
+python3 scripts/benchmark.py
+
+```
+
+O benchmark executara todas as 12000 instancias para cada algoritimo
+
+O resultado do benchmark aparecerá no arquivo results.csv
+
+
+## Análise dos resultados
+
+A análise dos resultados é feito de forma automatica.
+
+```bash
+
+cd workspace
+python3 scripts/analize_results.py
+
+```
+
+Esse comando gerará a análise estatistica juntamento com os graficos a partir do resultado do benchmark
